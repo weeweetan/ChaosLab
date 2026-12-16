@@ -2,6 +2,7 @@
 
 #include "def.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <vector>
 #include <map>
@@ -234,11 +235,9 @@ namespace chaos
 	public:
 		TRect() : tl(0, 0), br(0, 0), size(0, 0) {}
 		TRect(TPoint<Type> pt1, TPoint<Type> pt2)
-		{
-			tl = pt1 < pt2 ? pt1 : pt2;
-			br = pt1 > pt2 ? pt1 : pt2;
-			size = br - tl;
-		}
+			: tl((std::min)(pt1.x, pt2.x), (std::min)(pt1.y, pt2.y)),
+			br((std::max)(pt1.x, pt2.x), (std::max)(pt1.y, pt2.y)),
+			size(br.x - tl.x, br.y - tl.y) {}
 		TRect(TPoint<Type> tl, TSize<Type> siz) : tl(tl), br(tl + siz), size(siz) {}
 
 		TRect(Type x, Type y, Type width, Type height) : tl(x, y), br(x + width, y + height), size(width, height) {}
@@ -266,15 +265,22 @@ namespace chaos
 		}
 		friend TRect<Type> operator&(const TRect<Type>& ret1, const TRect<Type> ret2)
 		{
-			auto tl = ret1.tl > ret2.tl ? ret1.tl : ret2.tl;
-			auto br = ret1.br < ret2.br ? ret1.br : ret2.br;
-			return { tl, br };
+			const Type left = (std::max)(ret1.tl.x, ret2.tl.x);
+			const Type top = (std::max)(ret1.tl.y, ret2.tl.y);
+			const Type right = (std::min)(ret1.br.x, ret2.br.x);
+			const Type bottom = (std::min)(ret1.br.y, ret2.br.y);
+			if (right < left || bottom < top)
+				return {};
+
+			return { left, top, right - left, bottom - top };
 		}
 		friend TRect<Type> operator|(const TRect<Type>& ret1, const TRect<Type> ret2)
 		{
-			auto tl = ret1.tl < ret2.tl ? ret1.tl : ret2.tl;
-			auto br = ret1.br > ret2.br ? ret1.br : ret2.br;
-			return { tl, br };
+			const Type left = (std::min)(ret1.tl.x, ret2.tl.x);
+			const Type top = (std::min)(ret1.tl.y, ret2.tl.y);
+			const Type right = (std::max)(ret1.br.x, ret2.br.x);
+			const Type bottom = (std::max)(ret1.br.y, ret2.br.y);
+			return { left, top, right - left, bottom - top };
 		}
 		friend std::ostream& operator<<(std::ostream& stream, const TRect<Type> ret)
 		{
